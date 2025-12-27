@@ -91,6 +91,7 @@ struct block_meta *get_block_ptr(void *ptr) {
 }
 
 void free(void *ptr) {
+  // NOTE: comment this NULL check to trigger a segfault for debugging purposes.
   if (!ptr) {
     return;
   }
@@ -146,4 +147,56 @@ void *malloc(size_t size) {
   // Return block+1 because we want to return a pointer to the region after block_meta.
   // Since block is a pointer of type struct block_meta, +1 increments the address by one sizeof(struct block_meta).
   return (block + 1);
+}
+
+/*
+ * Re-allocate memory block.
+ * It adjusts the size of the memory block pointed to by ptr to size bytes.
+ */
+void *realloc(void *ptr, size_t size) {
+  if (!ptr) {
+    // NULL ptr. realloc should act like malloc
+    return malloc(size);
+  }
+
+  struct block_meta* block_ptr = get_block_ptr(ptr);
+  if (block_ptr->size >= size) {
+    // We have enough space. Could free some once we implement the split
+    return ptr;
+  }
+
+  // Need to realloc. Malloc new space and free old space
+  void *new_ptr;
+  new_ptr = malloc(size);
+  if (!new_ptr) {
+    // TODO: set errno on failure
+    return NULL;
+  }
+
+  memcpy(new_ptr, ptr, block_ptr->size);
+  free(ptr);
+  return new_ptr;
+}
+
+/*
+ * Allocate memory for an array and initialize all bytes to zero.
+ *
+ * Unlike malloc, calloc guarantees zero-initialized memory, making it
+ * useful for arrays of numbers (initialized to 0) or structs with
+ * pointers (initialized to NULL).
+ *
+ * @param nelem   Number of elements to allocate.
+ * @param elsize  Size of each element in bytes.
+ * @return        Pointer to zero-initialized memory, or NULL on failure.
+ *
+ * WARNING: Currently missing overflow check for nelem * elsize.
+ *          Large values could overflow, allocating less memory than expected.
+ */
+void *calloc(size_t nelem, size_t elsize) {
+  // TODO: check for overflow
+  size_t size = nelem * elsize;
+
+  void *ptr = malloc(size);
+  memset(ptr, 0, size);
+  return ptr;
 }
