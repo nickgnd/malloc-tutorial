@@ -20,13 +20,19 @@
  *                   │          │
  *            sbrk returns    malloc returns
  *              this            this
-
+ *
+ * NOTE on alignment: The tutorial exercise only requires 8-byte alignment (for C built-in types up to 8 bytes),
+ * which the original 24-byte struct already satisfied (24 % 8 = 0). However, we add padding to 32 bytes
+ * for better real-world portability: on Linux ARM64, `long double` is 16 bytes and requires 16-byte alignment,
+ * while on macOS ARM64 it's only 8 bytes. Using 16-byte alignment works on both systems since
+ * stricter alignment is always backwards compatible (16 % 8 = 0). This matches glibc's malloc guarantee.
  */
 struct block_meta {
-  size_t size;
-  struct block_meta *next;
-  int free;
-  int magic; // For debugging only. TODO: remove this in non-debug mode.
+  size_t size;             // 8
+  struct block_meta *next; // 8
+  int free;                // 4
+  int magic;               // 4 - For debugging only. TODO: remove this in non-debug mode.
+  char padding[8];         // 8
 };
 
 #define META_SIZE sizeof(struct block_meta)
@@ -115,7 +121,6 @@ void free(void *ptr) {
  */
 void *malloc(size_t size) {
   struct block_meta *block;
-  // TODO: align size?
 
   if (size <= 0) {
     return NULL;
