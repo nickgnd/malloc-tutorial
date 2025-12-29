@@ -36,6 +36,7 @@ struct block_meta {
 };
 
 #define META_SIZE sizeof(struct block_meta)
+#define MIN_ALLOC_SIZE 16  // Minimum allocation size to maintain 16-byte alignment
 
 // Head of the linked list of memory blocks.
 void *global_base = NULL;
@@ -143,9 +144,35 @@ void *malloc(size_t size) {
         return NULL;
       }
     } else { // Found a free block in the linked list
-      // TODO: consider splitting block here
-      block->free = 0;
-      block-> magic = 0x77777777;
+      size_t original_size = block->size;
+      if (original_size >= size + META_SIZE + MIN_ALLOC_SIZE) { // Enough space to split
+        // Split creates:
+        // ┌──────────┬───────────────────┬──────────┬────────────────┐
+        // │  meta    │   user's          │  meta    │  leftover      │
+        // │  (32B)   │   request size    │  (32B)   │  (≥16B)        │
+        // └──────────┴───────────────────┴──────────┴────────────────┘
+        //      ▲                          ▲
+        //      └── 16-byte aligned        └── also 16-byte aligned
+        //
+        size_t size_diff = original_size - size - META_SIZE;
+        block->size = size;
+        block->free = 0;
+        block-> magic = 0x77777777;
+
+        // Then, create a new block for the remaining free space
+        // Cast to char* for byte arithmetic, then cast result back
+        struct block_meta *new_block = (struct block_meta*)((char*)(block + 1) + size);
+        new_block->size = size_diff;
+        new_block->free = 1;
+        new_block->magic = 0x55555555;
+        new_block->next = block->next;
+
+        // And finally, link the new block into the list
+        block->next = new_block;
+      } else { // The block is too small to split
+        block->free = 0;
+        block-> magic = 0x77777777;
+      }
     }
   }
 
