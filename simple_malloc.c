@@ -103,12 +103,17 @@ void free(void *ptr) {
     return;
   }
 
-  // TODO: consider merging blocks once splitting blocks is implemented
   struct block_meta* block_ptr = get_block_ptr(ptr);
   assert(block_ptr->free == 0);
   assert(block_ptr->magic == 0x77777777 || block_ptr->magic == 0x12345678);
   block_ptr->free = 1;
   block_ptr->magic = 0x55555555;
+
+  while (block_ptr->next && block_ptr->next->free) {
+    // Merge with next size
+    block_ptr->size += block_ptr->next->size + META_SIZE;
+    block_ptr->next = block_ptr->next->next;
+  }
 }
 
 /*
