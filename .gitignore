@@ -1,1 +1,2 @@
-malloc.so
+*.so
+*.out

@@ -48,14 +48,14 @@ docker run -it --rm \
 # Compile the shared library
 gcc -O0 -g -W -Wall -Wextra -shared -fPIC simple_malloc.c -o malloc.so
 
-# Compile a test program
-gcc -O0 -g test.c -o test
+# Compile a test program and source the simple_malloc.c implementation
+gcc -O0 -g simple_malloc.c test.c -o test.out
 
 # Debug with your malloc
-LD_PRELOAD=./malloc.so gdb ./test
+LD_PRELOAD=./malloc.so gdb ./test.out
 ```
 
-> **NOTE:** If the malloc implementation is bugged, the command above (`LD_PRELOAD=./malloc.so gdb ./test`) will crash GDB itself, since GDB also uses malloc/free internally. In that case, use the method below to set `LD_PRELOAD` inside GDB instead.
+> **NOTE:** If the malloc implementation is bugged, the command above (`LD_PRELOAD=./malloc.so gdb ./test.out`) will crash GDB itself, since GDB also uses malloc/free internally. In that case, use the method below to set `LD_PRELOAD` inside GDB instead.
 
 #### Debug inside GDB
 
@@ -83,3 +83,24 @@ Why? If you set `LD_PRELOAD` globally (`export LD_PRELOAD=./malloc.so`), then GD
 | `bt` | Backtrace |
 | `continue` / `c` | Continue execution |
 | `quit` | Exit GDB |
+
+## Exercises - Test/debugging files
+
+### sizes_check.c
+
+Utility to check type sizes and alignment on different systems. Useful for understanding alignment requirements.
+
+```bash
+gcc -O0 -g sizes_check.c -o sizes_check.out
+./sizes_check.out
+```
+
+### test_split_and_merge.c
+
+Tests for block splitting (when reusing a large free block for a smaller allocation) and block merging (coalescing adjacent free blocks in `free()`).
+
+```bash
+gcc -O0 -g simple_malloc.c test_split_and_merge.c -o test_split_and_merge.out
+./test_split_and_merge.out
+```
+
