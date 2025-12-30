@@ -44,7 +44,7 @@ docker run -it --rm \
 
 ### Inside the Docker container
 
-#### Option A: Compile tests with your malloc (recommended for testing)
+#### Option A: Compile tests with your malloc
 
 ```bash
 # Compile test file with your malloc linked directly
@@ -55,7 +55,7 @@ gcc -O0 -g simple_malloc.c test_split_and_merge.c -o test_split_and_merge.out
 gdb ./test_split_and_merge.out
 ```
 
-#### Option B: Inject malloc into existing programs (e.g., /bin/ls)
+#### Option B: Inject malloc into existing programs (e.g. /bin/ls)
 
 ```bash
 # Compile as shared library
